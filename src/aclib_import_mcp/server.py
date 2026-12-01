@@ -27,6 +27,9 @@ project, tell the user and offer to continue without it only after they agree.
 Essential rules if the skill is not available:
 - To find a module for a task use aclib_find (search in the module catalog). Never guess file \
 paths: take them from aclib_find, the catalog (_codelib/catalog/catalog.md) or from the user.
+- aclib_find also returns recipes: short task-oriented guides that show how the modules are \
+meant to be used for a task (modules to import, usage code, notes). aclib_read returns recipes, \
+tests and examples, and the documentation or code of a module.
 - Order: aclib_get_version, aclib_list_installed, aclib_resolve (show the planned actions to the \
 user), then aclib_import and aclib_compile only after the user approved them.
 - mode=all/selected and the action overwrite only after explicit confirmation: local edits of a \
@@ -235,26 +238,75 @@ async def aclib_find(
     ] = 8,
     overview: Annotated[
         bool,
-        Field(description="Also return a compact list of all modules (path and description)."),
+        Field(
+            description="Also return a compact list of all recipes and modules "
+            "(path and description)."
+        ),
     ] = False,
 ) -> dict[str, Any]:
-    """Find ACLib modules in the module catalog (instead of reading the whole catalog).
+    """Find recipes and ACLib modules in the module catalog (instead of reading the whole catalog).
 
-    The match is literal text, not meaning: pass several English synonyms of the task. If
-    nothing matches (or overview=true), a compact list of all modules is returned; choose
-    from it by meaning and do not conclude that no suitable module exists.
+    The match is literal text, not meaning: pass several English synonyms of the task (recipe
+    keywords are also German). If nothing matches (or overview=true), a compact list of all
+    recipes and modules is returned; choose from it by meaning and do not conclude that no
+    suitable module exists.
 
-    Returns per match: path, description, uses (dependencies), replaces, sameObjectName
-    (variants that cannot be imported together), tests, examples and public members.
-    Show the candidates to the user and let them choose; pass the chosen paths to
-    aclib_resolve. Reads only; does not change the database.
+    Returns recipes first (path, title, modules to import; the best one with its text): they
+    show how the modules are meant to be used for a task. Then per module: path, description,
+    uses (dependencies), replaces, sameObjectName (variants that cannot be imported together),
+    tests, examples and public members (signature, summary). Show the candidates to the user and
+    let them choose; pass the chosen paths to aclib_resolve. Reads only; does not change the
+    database.
     """
     config = await _call_api(database_path, "GetConfig", build_source_options(source, repo))
 
     def run() -> dict[str, Any]:
         origin = catalog.catalog_origin(config, source, validate_repo(repo, source))
         result = catalog.search_modules(catalog.load_catalog(origin), query, limit, overview)
+        catalog.attach_recipe_text(result, origin)
         return {"ok": True, "catalog": origin, **result}
+
+    try:
+        return await anyio.to_thread.run_sync(run)
+    except (catalog.CatalogError, ValueError) as exc:
+        raise ToolError(str(exc)) from exc
+
+
+@mcp.tool(annotations=READ_ONLY.model_copy(update={"openWorldHint": True}))
+async def aclib_read(
+    database_path: DatabasePath,
+    path: Annotated[
+        str,
+        Field(
+            description="Repository path listed in the catalog: a recipe, test, example or "
+            "module, e.g. '_codelib/recipes/filter-form.md' (take paths from aclib_find).",
+            min_length=1,
+        ),
+    ],
+    content: Annotated[
+        Literal["doc", "code"],
+        Field(
+            description="For library modules: doc = documentation (header, public members "
+            "with their comments, enums; default), code = complete source. Recipes, tests and "
+            "examples are always returned completely."
+        ),
+    ] = "doc",
+    source: SourceParam = "config",
+    repo: RepoParam = None,
+) -> dict[str, Any]:
+    """Read a file of the ACLib repository that the catalog lists, from the same source as
+    aclib_find (local repository or GitHub), without file access of the client.
+
+    Recipes, examples and tests describe how a module is meant to be used. For a module the
+    documentation is returned by default; content="code" returns the complete source.
+    Reads only; does not change the database.
+    """
+    config = await _call_api(database_path, "GetConfig", build_source_options(source, repo))
+
+    def run() -> dict[str, Any]:
+        origin = catalog.catalog_origin(config, source, validate_repo(repo, source))
+        result = catalog.read_file(catalog.load_catalog(origin), origin, path, content)
+        return {"ok": True, **result}
 
     try:
         return await anyio.to_thread.run_sync(run)

@@ -199,6 +199,7 @@ def test_tools_are_registered_with_annotations():
         "aclib_get_version",
         "aclib_get_config",
         "aclib_find",
+        "aclib_read",
         "aclib_list_installed",
         "aclib_resolve",
         "aclib_import",
@@ -208,6 +209,7 @@ def test_tools_are_registered_with_annotations():
         "aclib_get_version",
         "aclib_get_config",
         "aclib_find",
+        "aclib_read",
         "aclib_list_installed",
         "aclib_resolve",
     ):
@@ -281,6 +283,86 @@ def test_find_missing_catalog_becomes_tool_error(use_worker, tmp_path):
 
     with pytest.raises(ToolError, match="Catalog could not be read"):
         call(server.aclib_find, database_path=DB, query="filter")
+
+
+def _local_repo(tmp_path):
+    files = {
+        "_codelib/catalog/catalog.json": json.dumps(
+            {
+                "formatVersion": 2,
+                "modules": [
+                    {
+                        "path": "form/filter/FilterControlManager.cls",
+                        "name": "FilterControlManager",
+                        "description": "Filter controls of a form",
+                        "publicMembers": [{"signature": "Sub ApplyFilter()", "summary": "Apply"}],
+                    }
+                ],
+                "recipes": [
+                    {
+                        "path": "_codelib/recipes/filter-form.md",
+                        "title": "Search form with filter controls",
+                        "keywords": ["search form", "Suchformular"],
+                        "imports": ["form/filter/FilterControlManager.cls"],
+                        "files": ["form/filter/FilterControlManager.cls"],
+                    }
+                ],
+            }
+        ),
+        "_codelib/recipes/filter-form.md": "# Search form with filter controls\n",
+        "form/filter/FilterControlManager.cls": (
+            "' Class: FilterControlManager\nOption Explicit\n\n"
+            "Public Sub ApplyFilter()\n   DoIt\nEnd Sub\n"
+        ),
+    }
+    for path, text in files.items():
+        target = tmp_path / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(text.encode("utf-8"))
+    return json.dumps({"ok": True, "localRepositoryPath": str(tmp_path)})
+
+
+def test_find_returns_recipe_with_text(use_worker, tmp_path):
+    config = _local_repo(tmp_path)
+    use_worker(FakeWorker(FakeApp({"GetVersion": VERSION_OK, "GetConfig": config})))
+
+    result = call(server.aclib_find, database_path=DB, query="Suchformular filter")
+
+    recipe = result["recipes"][0]
+    assert recipe["path"] == "_codelib/recipes/filter-form.md"
+    assert recipe["text"] == "# Search form with filter controls\n"
+    assert result["modules"][0]["publicMembers"] == [
+        {"signature": "Sub ApplyFilter()", "summary": "Apply"}
+    ]
+
+
+def test_read_module_documentation_and_code(use_worker, tmp_path):
+    config = _local_repo(tmp_path)
+    app = FakeApp({"GetVersion": VERSION_OK, "GetConfig": config})
+    use_worker(FakeWorker(app))
+
+    doc = call(server.aclib_read, database_path=DB, path="form/filter/FilterControlManager.cls")
+    code = call(
+        server.aclib_read,
+        database_path=DB,
+        path="form/filter/FilterControlManager.cls",
+        content="code",
+    )
+
+    assert doc["ok"] is True
+    assert doc["content"] == "doc"
+    assert "DoIt" not in doc["text"]
+    assert code["content"] == "full"
+    assert "DoIt" in code["text"]
+    assert app.calls[-1] == ("GetConfig", "source=config")
+
+
+def test_read_path_outside_catalog_becomes_tool_error(use_worker, tmp_path):
+    config = _local_repo(tmp_path)
+    use_worker(FakeWorker(FakeApp({"GetVersion": VERSION_OK, "GetConfig": config})))
+
+    with pytest.raises(ToolError, match="not listed in the catalog"):
+        call(server.aclib_read, database_path=DB, path="_codelib/catalog/catalog.json")
 
 
 class CompileApp:
