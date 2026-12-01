@@ -96,6 +96,12 @@ def test_validate_database_path_rejects(path):
         server.validate_database_path(path)
 
 
+@pytest.mark.parametrize("extension", [".accdb", ".accda", ".mdb", ".ACCDA"])
+def test_validate_database_path_accepts(extension):
+    path = rf"C:\Data\test{extension}"
+    assert server.validate_database_path(path) == path
+
+
 def test_get_version(use_worker):
     app = FakeApp({"GetVersion": VERSION_OK})
     use_worker(FakeWorker(app))

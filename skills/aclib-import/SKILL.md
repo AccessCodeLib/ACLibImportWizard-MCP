@@ -14,7 +14,7 @@ Only the tools of the `aclib-import` MCP server are used.
 - ACLib Import Wizard with automation API is installed (`aclib_get_version` returns `api >= 1`).
 - Add-in **and** target database are in trusted locations. Otherwise a security prompt blocks the
   call or code is disabled.
-- `database_path` is the full path of the target `.accdb`/`.mdb`.
+- `database_path` is the full path of the target `.accdb`/`.accda`/`.mdb`.
 
 ## Tools
 

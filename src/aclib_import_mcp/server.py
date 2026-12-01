@@ -38,7 +38,7 @@ mcp = FastMCP("aclib-import", instructions=INSTRUCTIONS)
 Mode = Literal["missing", "all", "selected"]
 Source = Literal["config", "local", "github"]
 
-DATABASE_EXTENSIONS = {".accdb", ".mdb"}
+DATABASE_EXTENSIONS = {".accdb", ".accda", ".mdb"}
 AC_CMD_COMPILE_AND_SAVE_ALL_MODULES = 126
 NOT_COMPILED_MESSAGE = (
     "Project does not compile; open the VBA editor (Debug > Compile) to see the error."
@@ -48,7 +48,7 @@ _FORBIDDEN_FILE_CHARS = re.compile(r"[;=:*?\"<>|\x00-\x1f]")
 
 DatabasePath = Annotated[
     str,
-    Field(description="Full path of the target Access database (.accdb/.mdb)."),
+    Field(description="Full path of the target Access database (.accdb/.accda/.mdb)."),
 ]
 Files = Annotated[
     list[str],
@@ -96,7 +96,7 @@ def validate_database_path(database_path: str) -> str:
     if not path.is_absolute():
         raise ToolError(f"database_path must be an absolute path: {database_path!r}")
     if path.suffix.lower() not in DATABASE_EXTENSIONS:
-        raise ToolError(f"database_path must be an .accdb or .mdb file: {database_path!r}")
+        raise ToolError(f"database_path must be an .accdb, .accda or .mdb file: {database_path!r}")
     return str(path)
 
 
