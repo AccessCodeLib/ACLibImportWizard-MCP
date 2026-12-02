@@ -61,7 +61,8 @@ Set them in the MCP server configuration, e.g.:
 |---|---|---|---|
 | `aclib_get_version` | `database_path` | no | add-in and API version |
 | `aclib_get_config` | `database_path`, `source?`, `repo?` | no | configured repositories, resulting source |
-| `aclib_find` | `database_path`, `query`, `source?`, `repo?`, `limit?` | no | matching catalog modules: path, description, dependencies, variants, tests/examples, public members |
+| `aclib_find` | `database_path`, `query`, `source?`, `repo?`, `limit?`, `overview?` | no | matching recipes (the best one with its text), then matching catalog modules: path, description, dependencies, variants, tests/examples, public members with summary |
+| `aclib_read` | `database_path`, `path`, `content?`, `members?`, `search?`, `source?`, `repo?` | no | text of a file listed in the catalog: recipe, test, example; for a module its documentation (`content=doc`, default) or the complete code (`content=code`); for VBA files the code of single procedures (`members`) or the lines matching a regular expression with line number and procedure (`search`) |
 | `aclib_list_installed` | `database_path` | no | ACLib modules in the database (from their `<codelib>` blocks) |
 | `aclib_resolve` | `database_path`, `files[]`, `mode?`, `tests?`, `examples?`, `source?`, `repo?` | no | files incl. dependencies, references, tests/examples, planned action, missing files |
 | `aclib_import` | same as `aclib_resolve` | yes (may overwrite) | imported/skipped files, missing dependencies, added/removed references, messages |
@@ -73,14 +74,16 @@ Set them in the MCP server configuration, e.g.:
 - `repo`: GitHub repository `owner/name[@branch]` (default `AccessCodeLib/AccessCodeLib@master`)
 
 The read-only tools can be allowed permanently in the MCP client; `aclib_import` and `aclib_compile`
-should require approval.
+should require approval. `aclib_read` reads recipes, tests, examples and modules from the repository
+through the server, so the agent needs no file access to the local repository (no permission prompt per
+file); it reads only files listed in the catalog.
 
 ## Skill
 
 [`skills/aclib-import/SKILL.md`](skills/aclib-import/SKILL.md) describes the workflow for agents
-(find modules in the ACLib catalog → check version → list installed → resolve → import after approval →
-compile). If the usage of a module is unclear, the skill points agents to its tests and examples listed in
-the catalog. For Claude Code, copy the
+(find recipes and modules in the ACLib catalog → check version → list installed → resolve → import after
+approval → compile). For the usage of a module the skill points agents to the recipes, examples and tests
+listed in the catalog and to the module documentation (`aclib_read`). For Claude Code, copy the
 folder `skills/aclib-import` to `~/.claude/skills/`.
 
 ## How it works

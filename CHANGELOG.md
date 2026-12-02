@@ -7,6 +7,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - Database paths with the extension .accda (Access add-in files) are accepted by all tools.
+- `aclib_find` also searches the recipes of the catalog (`_codelib/recipes`, title, English and German
+  keywords, imports) and returns matching recipes before the modules; the best recipe comes with its text
+  if at least two search words (one for a one-word query) are whole words of its title or keywords.
+- MCP tool `aclib_read`: read a file listed in the catalog (recipe, test, example, module) from the same
+  source as `aclib_find`, without file access of the client. Modules are returned as documentation extract
+  by default (header, public members with their comments, enums); `content="code"` returns the complete
+  source.
+- `aclib_read` parameters `members` (code of single procedures with their comment block, also private
+  ones; unknown names are reported with the member names of the file) and `search` (lines of one VBA file
+  matching a regular expression, with line number and enclosing procedure).
+- `aclib_find` searches and returns the summaries of public members (catalog format version 2); catalogs
+  in the previous format keep working.
+
+### Changed
+- Skill `aclib-import`: recipes in discovery and usage (recipe, then examples/tests, then module
+  documentation via `aclib_read`); ACLib modules are used as they are, a bug or a missing feature of
+  general use is fixed in the module (after describing it to the user) instead of building code around it,
+  and the change is sent back to the CodeLib.
 
 ## [0.2.0] - 2026-11-18
 
