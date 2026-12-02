@@ -173,17 +173,50 @@ def resolve_readable_path(catalog: dict[str, Any], path: str) -> tuple[str, bool
 
 
 def read_file(
-    catalog: dict[str, Any], catalog_origin: str, path: str, content: str = "doc"
+    catalog: dict[str, Any],
+    catalog_origin: str,
+    path: str,
+    content: str = "doc",
+    members: list[str] | None = None,
+    search: str | None = None,
 ) -> dict[str, Any]:
-    """Read a file listed in the catalog; library modules as documentation extract by default."""
+    """Read a file listed in the catalog; library modules as documentation extract by default.
+
+    ``members`` returns the code of these members, ``search`` the matching lines (VBA files only).
+    """
+    names = [name for name in members or [] if name.strip()]
+    pattern = search if search and search.strip() else None
+    if pattern:
+        try:
+            re.compile(pattern)
+        except re.error as exc:
+            raise ValueError(f"search is not a valid regular expression: {exc}") from None
     catalog_path, is_module = resolve_readable_path(catalog, path)
+    is_vba = PurePosixPath(catalog_path).suffix.lower() in _DOC_EXTENSIONS
+    if (names or pattern) and not is_vba:
+        raise ValueError(
+            f"members and search are only available for VBA files, not for {catalog_path!r}"
+        )
     origin = file_origin(catalog_origin, catalog_path)
     text = read_text(origin)
-    use_doc = (
-        content == "doc"
-        and is_module
-        and PurePosixPath(catalog_path).suffix.lower() in _DOC_EXTENSIONS
-    )
+    if names or pattern:
+        result: dict[str, Any] = {
+            "path": catalog_path,
+            "content": "+".join(
+                part for part, used in (("members", names), ("search", pattern)) if used
+            ),
+            "source": origin,
+        }
+        if names:
+            found, not_found = vbadoc.members(text, names)
+            result["members"] = found
+            if not_found:
+                result["notFound"] = not_found
+                result["availableMembers"] = vbadoc.member_names(text)
+        if pattern:
+            result["matches"] = vbadoc.search(text, pattern)
+        return result
+    use_doc = content == "doc" and is_module and is_vba
     if use_doc:
         text = vbadoc.extract(text)
     return {

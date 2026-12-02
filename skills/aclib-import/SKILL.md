@@ -23,7 +23,7 @@ Only the tools of the `aclib-import` MCP server are used.
 | `aclib_get_version` | `database_path` | no |
 | `aclib_get_config` | `database_path`, `source?`, `repo?` | no |
 | `aclib_find` | `database_path`, `query`, `source?`, `repo?`, `limit?`, `overview?` | no |
-| `aclib_read` | `database_path`, `path`, `content?`, `source?`, `repo?` | no |
+| `aclib_read` | `database_path`, `path`, `content?`, `members?`, `search?`, `source?`, `repo?` | no |
 | `aclib_list_installed` | `database_path` | no |
 | `aclib_resolve` | `database_path`, `files[]`, `mode?`, `tests?`, `examples?`, `source?`, `repo?` | no |
 | `aclib_import` | same as `aclib_resolve` | yes (may overwrite) |
@@ -87,7 +87,10 @@ Selecting modules:
   `aclib_find`, then the examples or tests of the module in question (`aclib_read`; the paths are listed
   per module in `tests`/`examples` and per recipe in `files`). Reading does not require an import.
 - For details of a module read its documentation (`aclib_read`, default: header, public members with
-  their comments, enums); read the code (`content="code"`) only if the documentation leaves it unclear.
+  their comments, enums).
+- For implementation details or a change of a module read its code with `aclib_read`: `members` returns
+  single procedures (comment block and body, also private ones), `search` the matching lines of one file
+  with line number and enclosing procedure, `content="code"` the complete file.
   ACLib modules are tested; reviewing other modules or the dependencies is not needed to use them.
 - `aclib_read` reads from the same source as `aclib_find` (no file access of the client needed) and only
   files listed in the catalog.
@@ -166,8 +169,10 @@ Selecting modules:
   `text` for the best one), `total`, `shown`, `modules[{path,kind,description,descriptionSource,
   predeclaredId?,uses?,replaces?,sameObjectName?,tests?,examples?,publicMembers[{signature,summary?}],
   publicMembersTruncated?}]`, optional `overview[]`, `note`.
-- `aclib_read`: `path`, `content` (`doc` = documentation extract of a module, `full` = complete file),
-  `source`, `text`.
+- `aclib_read`: `path`, `content` (`doc` = documentation extract of a module, `full` = complete file,
+  `members`/`search`/`members+search`), `source`, `text` (doc/full); with `members`:
+  `members[{name,kind,line,text}]`, `notFound[]` and `availableMembers[]` for unknown names; with `search`:
+  `matches[{line,text,member?}]`.
 - `aclib_list_installed`: `database`, `modules[{name,type,file}]`.
 - `aclib_resolve` file entry: `name`, `file`, `requestedPath`, `type` (module/class/form/report/package),
   `exists`, `action`, `description`, `license`, `replaces`, `dependencies`,

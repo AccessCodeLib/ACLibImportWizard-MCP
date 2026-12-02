@@ -62,7 +62,7 @@ Set them in the MCP server configuration, e.g.:
 | `aclib_get_version` | `database_path` | no | add-in and API version |
 | `aclib_get_config` | `database_path`, `source?`, `repo?` | no | configured repositories, resulting source |
 | `aclib_find` | `database_path`, `query`, `source?`, `repo?`, `limit?`, `overview?` | no | matching recipes (the best one with its text), then matching catalog modules: path, description, dependencies, variants, tests/examples, public members with summary |
-| `aclib_read` | `database_path`, `path`, `content?`, `source?`, `repo?` | no | text of a file listed in the catalog: recipe, test, example; for a module its documentation (`content=doc`, default) or the complete code (`content=code`) |
+| `aclib_read` | `database_path`, `path`, `content?`, `members?`, `search?`, `source?`, `repo?` | no | text of a file listed in the catalog: recipe, test, example; for a module its documentation (`content=doc`, default) or the complete code (`content=code`); for VBA files the code of single procedures (`members`) or the lines matching a regular expression with line number and procedure (`search`) |
 | `aclib_list_installed` | `database_path` | no | ACLib modules in the database (from their `<codelib>` blocks) |
 | `aclib_resolve` | `database_path`, `files[]`, `mode?`, `tests?`, `examples?`, `source?`, `repo?` | no | files incl. dependencies, references, tests/examples, planned action, missing files |
 | `aclib_import` | same as `aclib_resolve` | yes (may overwrite) | imported/skipped files, missing dependencies, added/removed references, messages |

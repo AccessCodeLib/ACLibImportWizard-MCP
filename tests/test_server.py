@@ -357,6 +357,37 @@ def test_read_module_documentation_and_code(use_worker, tmp_path):
     assert app.calls[-1] == ("GetConfig", "source=config")
 
 
+def test_read_members_and_search(use_worker, tmp_path):
+    config = _local_repo(tmp_path)
+    use_worker(FakeWorker(FakeApp({"GetVersion": VERSION_OK, "GetConfig": config})))
+
+    result = call(
+        server.aclib_read,
+        database_path=DB,
+        path="form/filter/FilterControlManager.cls",
+        members=["ApplyFilter"],
+        search="doit",
+    )
+
+    assert result["ok"] is True
+    assert result["content"] == "members+search"
+    assert "DoIt" in result["members"][0]["text"]
+    assert result["matches"] == [{"line": 5, "text": "   DoIt", "member": "Sub ApplyFilter"}]
+
+
+def test_read_invalid_search_becomes_tool_error(use_worker, tmp_path):
+    config = _local_repo(tmp_path)
+    use_worker(FakeWorker(FakeApp({"GetVersion": VERSION_OK, "GetConfig": config})))
+
+    with pytest.raises(ToolError, match="regular expression"):
+        call(
+            server.aclib_read,
+            database_path=DB,
+            path="form/filter/FilterControlManager.cls",
+            search="[",
+        )
+
+
 def test_read_path_outside_catalog_becomes_tool_error(use_worker, tmp_path):
     config = _local_repo(tmp_path)
     use_worker(FakeWorker(FakeApp({"GetVersion": VERSION_OK, "GetConfig": config})))

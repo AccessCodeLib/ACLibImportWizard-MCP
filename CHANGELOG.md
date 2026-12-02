@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   source as `aclib_find`, without file access of the client. Modules are returned as documentation extract
   by default (header, public members with their comments, enums); `content="code"` returns the complete
   source.
+- `aclib_read` parameters `members` (code of single procedures with their comment block, also private
+  ones; unknown names are reported with the member names of the file) and `search` (lines of one VBA file
+  matching a regular expression, with line number and enclosing procedure).
 - `aclib_find` searches and returns the summaries of public members (catalog format version 2); catalogs
   in the previous format keep working.
 

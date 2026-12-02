@@ -302,3 +302,61 @@ def test_read_text_decodes_cp1252(tmp_path):
     target = tmp_path / "module.bas"
     target.write_bytes("' Gr\u00f6\u00dfe\r\n".encode("cp1252"))
     assert catalog.read_text(str(target)) == "' Gr\u00f6\u00dfe\r\n"
+
+
+def test_read_members_of_a_module(tmp_path):
+    origin = _write_repo(tmp_path)
+    result = catalog.read_file(
+        RECIPE_CATALOG, origin, "data/FilterStringBuilder.cls", members=["tostring", "Missing"]
+    )
+    assert result["content"] == "members"
+    assert "text" not in result
+    assert result["members"][0]["name"] == "ToString"
+    assert 'ToString = "x"' in result["members"][0]["text"]
+    assert result["notFound"] == ["Missing"]
+    assert result["availableMembers"] == ["ToString"]
+
+
+def test_search_in_a_test_module(tmp_path):
+    origin = _write_repo(tmp_path)
+    result = catalog.read_file(
+        RECIPE_CATALOG, origin, "_test/data/FilterStringBuilderTests.cls", search="testadd"
+    )
+    assert result["content"] == "search"
+    assert result["matches"] == [
+        {"line": 1, "text": "Public Sub TestAdd()", "member": "Sub TestAdd"}
+    ]
+
+
+def test_members_and_search_together(tmp_path):
+    origin = _write_repo(tmp_path)
+    result = catalog.read_file(
+        RECIPE_CATALOG,
+        origin,
+        "data/FilterStringBuilder.cls",
+        members=["ToString"],
+        search="ToString =",
+    )
+    assert result["content"] == "members+search"
+    assert len(result["members"]) == 1
+    assert len(result["matches"]) == 1
+
+
+def test_members_and_search_not_for_recipes(tmp_path):
+    origin = _write_repo(tmp_path)
+    with pytest.raises(ValueError, match="only available for VBA files"):
+        catalog.read_file(RECIPE_CATALOG, origin, "_codelib/recipes/filter-form.md", search="x")
+
+
+def test_invalid_search_pattern_is_rejected(tmp_path):
+    origin = _write_repo(tmp_path)
+    with pytest.raises(ValueError, match="regular expression"):
+        catalog.read_file(RECIPE_CATALOG, origin, "data/FilterStringBuilder.cls", search="(")
+
+
+def test_blank_members_and_search_read_documentation(tmp_path):
+    origin = _write_repo(tmp_path)
+    result = catalog.read_file(
+        RECIPE_CATALOG, origin, "data/FilterStringBuilder.cls", members=[" "], search=" "
+    )
+    assert result["content"] == "doc"

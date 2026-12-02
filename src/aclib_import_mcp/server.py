@@ -288,9 +288,25 @@ async def aclib_read(
         Field(
             description="For library modules: doc = documentation (header, public members "
             "with their comments, enums; default), code = complete source. Recipes, tests and "
-            "examples are always returned completely."
+            "examples are always returned completely. Ignored with members or search."
         ),
     ] = "doc",
+    members: Annotated[
+        list[str] | None,
+        Field(
+            description="VBA files: return the code (comment block and body) of these members, "
+            "also private ones, e.g. ['BuildCriteria', 'Class_Terminate']. Unknown names are "
+            "listed in notFound together with all member names of the file."
+        ),
+    ] = None,
+    search: Annotated[
+        str | None,
+        Field(
+            description="VBA files: return the lines of this file that match the regular "
+            "expression (case-insensitive), with line number and enclosing member, e.g. "
+            "'Dispose|Class_Terminate'. Searches only the given file."
+        ),
+    ] = None,
     source: SourceParam = "config",
     repo: RepoParam = None,
 ) -> dict[str, Any]:
@@ -298,14 +314,17 @@ async def aclib_read(
     aclib_find (local repository or GitHub), without file access of the client.
 
     Recipes, examples and tests describe how a module is meant to be used. For a module the
-    documentation is returned by default; content="code" returns the complete source.
+    documentation is returned by default; content="code" returns the complete source,
+    members the code of single procedures, search the matching lines of the file.
     Reads only; does not change the database.
     """
     config = await _call_api(database_path, "GetConfig", build_source_options(source, repo))
 
     def run() -> dict[str, Any]:
         origin = catalog.catalog_origin(config, source, validate_repo(repo, source))
-        result = catalog.read_file(catalog.load_catalog(origin), origin, path, content)
+        result = catalog.read_file(
+            catalog.load_catalog(origin), origin, path, content, members, search
+        )
         return {"ok": True, **result}
 
     try:
