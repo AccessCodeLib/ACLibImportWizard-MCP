@@ -1,6 +1,6 @@
 ---
 name: aclib-import
-description: Import or update AccessCodeLib (ACLib) modules in a Microsoft Access database via the aclib-import MCP server (ACLib Import Wizard automation API). Use when the user wants to include or update an ACLib module (e.g. SqlTools, FilterStringBuilder, filter form, StringCollection), needs a module with a <codelib> block, wants dynamic SQL secured with ACLib data modules, asks which ACLib module solves a task (find or choose a module for X), asks how an ACLib module is meant to be used (recipes, examples, tests, module documentation), or asks which ACLib modules are installed.
+description: Find, choose and import AccessCodeLib (ACLib) modules for a Microsoft Access database via the aclib-import MCP server. Load this skill as soon as ACLib might help with a task (e.g. filter or search forms, dynamic SQL criteria, text and collection helpers) - before planning the solution, choosing modules or asking the user which modules to use. ACLib recipes show which modules to combine for a task and how the authors mean them to be used; start with them. Also use it to import or update modules, read module documentation, tests or examples, and list installed modules.
 ---
 
 # ACLib import via the aclib-import MCP server
