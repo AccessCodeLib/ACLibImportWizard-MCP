@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Database paths with the extension .accda (Access add-in files) are accepted by all tools.
 - `aclib_find` also searches the recipes of the catalog (`_codelib/recipes`, title, English and German
   keywords, imports) and returns matching recipes before the modules; the best recipe comes with its text
   if at least two search words (one for a one-word query) are whole words of its title or keywords.
