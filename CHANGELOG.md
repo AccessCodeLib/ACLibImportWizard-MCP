@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 ### Added
 - Database paths with the extension .accda (Access add-in files) are accepted by all tools.
 - `aclib_find` also searches the recipes of the catalog (`_codelib/recipes`, title, English and German
